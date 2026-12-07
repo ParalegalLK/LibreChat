@@ -62,6 +62,62 @@ function addOpenRouterDefaults(endpoint) {
   };
 }
 
+/** MIME types per file extension accepted by `PI_UPLOAD_FILE_TYPES`. */
+const piUploadMimeTypes = {
+  pdf: ['application/pdf'],
+  docx: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  doc: ['application/msword'],
+  odt: ['application/vnd.oasis.opendocument.text'],
+  xls: ['application/vnd.ms-excel'],
+  xlsx: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+  pptx: ['application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+  png: ['image/png'],
+  jpg: ['image/jpeg'],
+  jpeg: ['image/jpeg'],
+  txt: ['text/plain'],
+  md: ['text/markdown'],
+};
+
+/**
+ * `PI_UPLOAD_FILE_TYPES` (comma-separated extensions, e.g. the Pi agent's document parser
+ * formats) becomes `fileConfig.endpoints[<name>].supportedMimeTypes` for every custom endpoint
+ * with `piModelPicker: true`. The server enforces it on upload; the client filters the picker.
+ */
+function applyPiUploadFileTypes(customConfig) {
+  const setting = process.env.PI_UPLOAD_FILE_TYPES?.trim();
+  if (!setting || !customConfig) {
+    return;
+  }
+  const mimeTypes = new Set();
+  for (const raw of setting.split(',')) {
+    const extension = raw.trim().replace(/^\./, '').toLowerCase();
+    if (!extension) {
+      continue;
+    }
+    const types = piUploadMimeTypes[extension];
+    if (!types) {
+      logger.warn(`[PI_UPLOAD_FILE_TYPES] Ignoring unsupported file type "${extension}"`);
+      continue;
+    }
+    types.forEach((type) => mimeTypes.add(type));
+  }
+  if (mimeTypes.size === 0) {
+    return;
+  }
+  const patterns = [...mimeTypes].map((type) => `^${type.replace(/[.+]/g, '\\$&')}$`);
+  for (const endpoint of customConfig.endpoints?.custom ?? []) {
+    if (endpoint?.piModelPicker !== true || typeof endpoint.name !== 'string') {
+      continue;
+    }
+    customConfig.fileConfig ??= {};
+    customConfig.fileConfig.endpoints ??= {};
+    customConfig.fileConfig.endpoints[endpoint.name] = {
+      ...(customConfig.fileConfig.endpoints[endpoint.name] ?? {}),
+      supportedMimeTypes: patterns,
+    };
+  }
+}
+
 /**
  * Load custom configuration files and caches the object if the `cache` field at root is true.
  * Validation via parsing the config file with the config schema.
@@ -115,6 +171,7 @@ async function loadCustomConfig(printConfig = true) {
   // presets share the cap) check against the configured limit. Invalid values
   // are ignored here and rejected by the schema parse below.
   setMaxSubagents(customConfig?.endpoints?.[EModelEndpoint.agents]?.maxSubagents);
+  applyPiUploadFileTypes(customConfig);
 
   const result = configSchema.strict().safeParse(customConfig);
   if (result?.error?.errors?.some((err) => err?.path && err.path?.includes('imageOutputType'))) {
