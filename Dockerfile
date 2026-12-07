@@ -16,6 +16,8 @@ RUN uv --version
 # Set configurable max-old-space-size with default
 ARG NODE_MAX_OLD_SPACE_SIZE=6144
 ARG DISABLE_PWA=false
+# Presigned PDF URL API for the client bundle (Vite reads it at build time)
+ARG VITE_PRESIGNED_URL_API=
 ARG NPM_CI_TIMEOUT_SECONDS=1500
 ARG NPM_CI_ATTEMPTS=2
 
@@ -56,7 +58,7 @@ COPY --chown=node:node . .
 
 RUN \
     # React client build with configurable memory
-    DISABLE_PWA="${DISABLE_PWA}" NODE_OPTIONS="--max-old-space-size=${NODE_MAX_OLD_SPACE_SIZE}" npm run frontend; \
+    DISABLE_PWA="${DISABLE_PWA}" VITE_PRESIGNED_URL_API="${VITE_PRESIGNED_URL_API}" NODE_OPTIONS="--max-old-space-size=${NODE_MAX_OLD_SPACE_SIZE}" npm run frontend; \
     npm prune --production; \
     npm cache clean --force
 

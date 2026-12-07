@@ -6,6 +6,8 @@ services:
     build:
       context: .
       target: node
+      args:
+        VITE_PRESIGNED_URL_API: ${VITE_PRESIGNED_URL_API:-}
     image: librechat:local  
     # image: ${API_IMAGE:-ghcr.io/paralegallk/librechat-desaram-ai-prod:latest}
     volumes:
