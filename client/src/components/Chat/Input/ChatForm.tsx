@@ -673,8 +673,8 @@ const ChatForm = memo(function ChatForm({
                     !hideBadgeRow &&
                     !isAgentsEndpoint(endpoint) &&
                     !isAssistantsEndpoint(endpoint) &&
-                    endpoint !== 'paralegal.lk' &&
-                    endpoint !== 'dl-f-de-saram-chat'
+                    (endpoint as string) !== 'paralegal.lk' &&
+                    (endpoint as string) !== 'dl-f-de-saram-chat'
                   }
                   isSubmitting={isSubmitting}
                   conversationId={conversationId}
