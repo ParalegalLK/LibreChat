@@ -1,5 +1,8 @@
 services:
   api:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "dev.desaram.com:89.167.101.222"
     build:
       context: .
       target: node

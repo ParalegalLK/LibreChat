@@ -163,9 +163,9 @@ endpoints:
       piModelPicker: true
       piDefaultModel: "google/gemini-3.8-flash"
       piDefaultEffort: "medium"
-      piAllowedModels: "${JUNIOR_SILVA_ALLOWED_MODELS}"
+      piAllowedModels: "${JUNIOR_DE_SARAM_ALLOWED_MODELS}"
       apiKey: "${JUNIOR_DE_SARAM_API_KEY}"
-      baseURL: "http://junior-de-saram:8160/v1"
+      baseURL: "https://dev.desaram.com/agent/v1"
       headers:
         X-LibreChat-Conversation-Id: "{{LIBRECHAT_BODY_CONVERSATIONID}}"
         X-LibreChat-User-Id: "{{LIBRECHAT_USER_ID}}"
@@ -176,7 +176,7 @@ endpoints:
       titleModel: "gpt-4o-mini"
       titleEndpoint: "openAI"
       summarize: false
-      modelDisplayLabel: "Junior De Saram Pi"
+      modelDisplayLabel: "Junior De Saram"
       iconURL: "/images/dsai-legal.jpeg"
 
     - name: "De Saram AI"
@@ -189,7 +189,7 @@ endpoints:
       titleModel: "gpt-4o-mini"
       titleEndpoint: "openAI"
       summarize: false
-      modelDisplayLabel: "Junior De Saram"
+      modelDisplayLabel: "Legal Researcher"
       iconURL: "/images/dsai-legal.jpeg"
 
     # Second De Saram AI backend: the document drafter/formatter service
@@ -247,7 +247,7 @@ modelSpecs:
     # ------------------- In-house research agents ---------------------
     # No firm promptPrefix: these already run under their own firm context.
     - name: "junior-de-saram-pi"
-      label: "Junior De Saram Pi"
+      label: "Junior De Saram"
       group: "De Saram AI"
       groupIcon: "/images/dsai-legal.jpeg"
       iconURL: "/images/dsai-legal.jpeg"
@@ -265,7 +265,7 @@ modelSpecs:
         fileTokenLimit: 100000
 
     - name: "junior-de-saram"
-      label: "Junior De Saram"
+      label: "Legal Researcher"
       group: "De Saram AI"
       groupIcon: "/images/dsai-legal.jpeg"
       iconURL: "/images/dsai-legal.jpeg"

@@ -13,7 +13,7 @@ import store from '~/store';
 
 // S3 URL pattern for paralegal S3 buckets
 const S3_URL_PATTERN = /^https:\/\/paralegal-(prod|decisions)\.s3(\.[a-z0-9-]+)?\.amazonaws\.com\//;
-const PRESIGNED_URL_API = import.meta.env.VITE_PRESIGNED_URL_API || 'https://www.desaram.ai';
+const PRESIGNED_URL_API = import.meta.env.VITE_PRESIGNED_URL_API || 'https://dev.desaram.ai';
 
 // De Saram drafter file-server links; downloads require the user's Asgardeo
 // access token, fetched from the API and appended as a ?token= query param
