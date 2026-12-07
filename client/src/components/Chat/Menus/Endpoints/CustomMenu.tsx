@@ -66,7 +66,9 @@ export const CustomMenu = React.forwardRef<HTMLDivElement, CustomMenuProps>(func
         )}
         render={parent ? <CustomMenuItem render={trigger} /> : trigger}
       >
-        <span className={hideArrow ? 'flex flex-1 items-center justify-center' : 'flex-1'}>{label}</span>
+        <span className={hideArrow ? 'flex flex-1 items-center justify-center' : 'flex-1'}>
+          {label}
+        </span>
         {!hideArrow && <Ariakit.MenuButtonArrow className="stroke-1 text-base opacity-75" />}
       </Ariakit.MenuButton>
       <Ariakit.Menu

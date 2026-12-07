@@ -7,6 +7,7 @@ import { ArrowLeft, Check, ChevronRight, Gauge } from 'lucide-react';
 import { Slider } from '@librechat/client';
 import { Constants, dataService } from 'librechat-data-provider';
 import { useGetEndpointsQuery } from '~/data-provider';
+import { useLocalize } from '~/hooks';
 import { piModelDraftAtom, piEffortDraftAtom } from '~/store/piModelPicker';
 import store from '~/store';
 
@@ -22,7 +23,18 @@ const providerLabels: Record<string, string> = {
 };
 
 function providerLabel(provider: string): string {
-  return providerLabels[provider.toLowerCase()] ?? provider.replace(/\b\w/g, (letter) => letter.toUpperCase());
+  return (
+    providerLabels[provider.toLowerCase()] ??
+    provider.replace(/\b\w/g, (letter) => letter.toUpperCase())
+  );
+}
+
+/** The saved effort if the model supports it, else medium, else the model's first level. */
+function supportedEffort(levels: string[], savedEffort: string): string {
+  if (levels.includes(savedEffort)) {
+    return savedEffort;
+  }
+  return levels.includes('medium') ? 'medium' : levels[0];
 }
 
 function effortLabel(level: string): string {
@@ -31,6 +43,7 @@ function effortLabel(level: string): string {
 
 /** One composer control with separate model and effort views. */
 export default function PiModelPicker() {
+  const localize = useLocalize();
   const conversation = useRecoilValue(store.conversationByIndex(0));
   const { data: endpoints } = useGetEndpointsQuery();
   const [modelDrafts, setModelDrafts] = useAtom(piModelDraftAtom);
@@ -60,7 +73,11 @@ export default function PiModelPicker() {
 
   // A new-chat choice should not silently carry into the next new chat.
   useEffect(() => {
-    if (conversationId === Constants.NEW_CONVO || (!modelDrafts[newDraftKey] && !effortDrafts[newDraftKey])) return;
+    if (
+      conversationId === Constants.NEW_CONVO ||
+      (!modelDrafts[newDraftKey] && !effortDrafts[newDraftKey])
+    )
+      return;
     setModelDrafts((previous) => {
       const next = { ...previous };
       delete next[newDraftKey];
@@ -76,7 +93,10 @@ export default function PiModelPicker() {
   const groups = useMemo(() => {
     const result = new Map<string, PiModelInfo[]>();
     for (const model of data?.models ?? []) {
-      if (!`${model.provider} ${model.name} ${model.id}`.toLowerCase().includes(search.toLowerCase())) continue;
+      if (
+        !`${model.provider} ${model.name} ${model.id}`.toLowerCase().includes(search.toLowerCase())
+      )
+        continue;
       result.set(model.provider, [...(result.get(model.provider) ?? []), model]);
     }
     return result;
@@ -85,12 +105,14 @@ export default function PiModelPicker() {
   const chosen = data?.models.find((model) => `${model.provider}/${model.id}` === selected);
   const label = chosen?.name ?? (selected ? selected.split('/').at(-1) : 'Select a model');
   const levels = chosen?.thinkingLevels?.length ? chosen.thinkingLevels : ['medium'];
-  const savedEffort = effortDrafts[draftKey] ?? conversation?.piEffort ?? config?.piDefaultEffort ?? 'medium';
-  const effort = levels.includes(savedEffort) ? savedEffort : levels.includes('medium') ? 'medium' : levels[0];
+  const savedEffort =
+    effortDrafts[draftKey] ?? conversation?.piEffort ?? config?.piDefaultEffort ?? 'medium';
+  const effort = supportedEffort(levels, savedEffort);
 
   // A restored conversation may have an effort that the current model no longer supports.
   useEffect(() => {
-    if (!enabled || !chosen?.thinkingLevels?.length || chosen.thinkingLevels.includes(savedEffort)) return;
+    if (!enabled || !chosen?.thinkingLevels?.length || chosen.thinkingLevels.includes(savedEffort))
+      return;
     setEffortDrafts((previous) => ({ ...previous, [draftKey]: effort }));
   }, [enabled, chosen, savedEffort, draftKey, effort, setEffortDrafts]);
 
@@ -100,7 +122,10 @@ export default function PiModelPicker() {
     setModelDrafts((previous) => ({ ...previous, [draftKey]: `${model.provider}/${model.id}` }));
     const nextLevels = model.thinkingLevels?.length ? model.thinkingLevels : ['medium'];
     if (!nextLevels.includes(savedEffort)) {
-      setEffortDrafts((previous) => ({ ...previous, [draftKey]: nextLevels.includes('medium') ? 'medium' : nextLevels[0] }));
+      setEffortDrafts((previous) => ({
+        ...previous,
+        [draftKey]: nextLevels.includes('medium') ? 'medium' : nextLevels[0],
+      }));
     }
     setView('settings');
   };
@@ -127,14 +152,14 @@ export default function PiModelPicker() {
       >
         {view === 'settings' && (
           <div>
-            <h2 className="mb-3 text-base font-semibold">Pick model to run the agent with</h2>
+            <h2 className="mb-3 text-base font-semibold">{localize('com_ui_pi_pick_model')}</h2>
             <div className="space-y-1">
               <button
                 type="button"
                 onClick={() => setView('models')}
                 className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
               >
-                <span className="font-medium">Model</span>
+                <span className="font-medium">{localize('com_ui_model')}</span>
                 <span className="flex min-w-0 items-center gap-2 text-text-secondary">
                   <span className="max-w-44 truncate">{label}</span>
                   <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
@@ -146,7 +171,7 @@ export default function PiModelPicker() {
                 disabled={!chosen}
                 className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span className="font-medium">Effort</span>
+                <span className="font-medium">{localize('com_ui_pi_effort')}</span>
                 <span className="flex items-center gap-2 text-text-secondary">
                   <span>{effortLabel(effort)}</span>
                   <ChevronRight className="size-4" aria-hidden="true" />
@@ -163,9 +188,9 @@ export default function PiModelPicker() {
               onClick={() => setView('settings')}
               className="mb-3 flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
             >
-              <ArrowLeft className="size-4" aria-hidden="true" /> Back
+              <ArrowLeft className="size-4" aria-hidden="true" /> {localize('com_ui_back')}
             </button>
-            <h2 className="mb-2 text-base font-semibold">Choose model</h2>
+            <h2 className="mb-2 text-base font-semibold">{localize('com_ui_pi_choose_model')}</h2>
             <input
               type="search"
               aria-label="Search Pi models"
@@ -175,12 +200,26 @@ export default function PiModelPicker() {
               className="mb-2 w-full rounded-lg border border-border-light bg-transparent px-3 py-2 text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
             />
             <div className="max-h-52 overflow-y-auto">
-              {isLoading && <p className="px-2 py-2 text-text-secondary">Loading Pi models…</p>}
-              {isError && <p className="px-2 py-2 text-text-secondary">Pi models unavailable</p>}
-              {!isLoading && !isError && groups.size === 0 && <p className="px-2 py-2 text-text-secondary">No matching models</p>}
+              {isLoading && (
+                <p className="px-2 py-2 text-text-secondary">
+                  {localize('com_ui_pi_models_loading')}
+                </p>
+              )}
+              {isError && (
+                <p className="px-2 py-2 text-text-secondary">
+                  {localize('com_ui_pi_models_unavailable')}
+                </p>
+              )}
+              {!isLoading && !isError && groups.size === 0 && (
+                <p className="px-2 py-2 text-text-secondary">
+                  {localize('com_ui_pi_no_matching_models')}
+                </p>
+              )}
               {Array.from(groups, ([provider, models]) => (
                 <div key={provider}>
-                  <p className="px-2 py-1 text-sm font-semibold text-text-secondary">{providerLabel(provider)}</p>
+                  <p className="px-2 py-1 text-sm font-semibold text-text-secondary">
+                    {providerLabel(provider)}
+                  </p>
                   {models.map((model) => {
                     const reference = `${model.provider}/${model.id}`;
                     return (
@@ -193,7 +232,9 @@ export default function PiModelPicker() {
                         className="flex w-full items-center justify-between gap-2 rounded-lg py-2 pl-6 pr-2 text-left hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
                       >
                         <span className="min-w-0 break-words">{model.name}</span>
-                        {selected === reference && <Check className="size-4 shrink-0" aria-hidden="true" />}
+                        {selected === reference && (
+                          <Check className="size-4 shrink-0" aria-hidden="true" />
+                        )}
                       </button>
                     );
                   })}
@@ -210,12 +251,17 @@ export default function PiModelPicker() {
               onClick={() => setView('settings')}
               className="mb-3 flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
             >
-              <ArrowLeft className="size-4" aria-hidden="true" /> Back
+              <ArrowLeft className="size-4" aria-hidden="true" /> {localize('com_ui_back')}
             </button>
-            <h2 className="mb-1 text-base font-semibold">Thinking effort</h2>
-            <p className="mb-5 break-words text-text-secondary">Model: {label}</p>
+            <h2 className="mb-1 text-base font-semibold">
+              {localize('com_ui_pi_thinking_effort')}
+            </h2>
+            <p className="mb-5 break-words text-text-secondary">
+              {localize('com_ui_pi_model_name', { 0: label })}
+            </p>
             <div className="mb-4 flex items-center justify-between gap-3">
-              <span>Effort</span><strong>{effortLabel(effort)}</strong>
+              <span>{localize('com_ui_pi_effort')}</span>
+              <strong>{effortLabel(effort)}</strong>
             </div>
             <Slider
               aria-label={`Thinking effort for ${label}`}
@@ -223,11 +269,17 @@ export default function PiModelPicker() {
               max={levels.length - 1}
               step={1}
               value={[Math.max(0, levels.indexOf(effort))]}
-              onValueChange={([index]) => setEffortDrafts((previous) => ({ ...previous, [draftKey]: levels[index] ?? effort }))}
+              onValueChange={([index]) =>
+                setEffortDrafts((previous) => ({
+                  ...previous,
+                  [draftKey]: levels[index] ?? effort,
+                }))
+              }
               disabled={levels.length < 2}
             />
             <div className="mt-3 flex justify-between text-xs text-text-secondary">
-              <span>{effortLabel(levels[0])}</span><span>{effortLabel(levels.at(-1) ?? levels[0])}</span>
+              <span>{effortLabel(levels[0])}</span>
+              <span>{effortLabel(levels.at(-1) ?? levels[0])}</span>
             </div>
           </div>
         )}

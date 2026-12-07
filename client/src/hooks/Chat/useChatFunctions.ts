@@ -432,13 +432,15 @@ export default function useChatFunctions({
       endpoint ?? ''
     ];
     const piModelDraft = piModelDrafts[`${endpoint}:${conversationId ?? Constants.NEW_CONVO}`];
-    const piModel = endpointConfig?.piModelPicker === true
-      ? piModelDraft ?? conversation?.piModel ?? endpointConfig.piDefaultModel
-      : undefined;
+    const piModel =
+      endpointConfig?.piModelPicker === true
+        ? (piModelDraft ?? conversation?.piModel ?? endpointConfig.piDefaultModel)
+        : undefined;
     const piEffortDraft = piEffortDrafts[`${endpoint}:${conversationId ?? Constants.NEW_CONVO}`];
-    const piEffort = endpointConfig?.piModelPicker === true
-      ? piEffortDraft ?? conversation?.piEffort ?? endpointConfig.piDefaultEffort ?? 'medium'
-      : undefined;
+    const piEffort =
+      endpointConfig?.piModelPicker === true
+        ? (piEffortDraft ?? conversation?.piEffort ?? endpointConfig.piDefaultEffort ?? 'medium')
+        : undefined;
     const conversationForPayload = {
       ...(conversation ?? {}),
       ...(chatProjectId != null ? { chatProjectId } : {}),

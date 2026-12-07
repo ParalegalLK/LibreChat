@@ -31,11 +31,12 @@ export type PrivateModelSpecPresetField = (typeof PRIVATE_MODEL_SPEC_PRESET_FIEL
 export type ModelSpecParsedBody = Partial<TConversation | TPreset | TModelSpecPreset> &
   Record<string, unknown>;
 
-export const ENFORCED_MODEL_SPEC_REQUEST_FIELDS: readonly ['chatProjectId', 'piModel', 'piEffort'] = [
-  'chatProjectId',
-  'piModel',
-  'piEffort',
-] as const satisfies readonly (keyof ModelSpecParsedBody)[];
+export const ENFORCED_MODEL_SPEC_REQUEST_FIELDS: readonly ['chatProjectId', 'piModel', 'piEffort'] =
+  [
+    'chatProjectId',
+    'piModel',
+    'piEffort',
+  ] as const satisfies readonly (keyof ModelSpecParsedBody)[];
 
 export type ApplyModelSpecPresetParams = {
   modelSpec: TModelSpec;
@@ -76,7 +77,7 @@ function pickEnforcedModelSpecRequestFields(parsedBody: ModelSpecParsedBody): Mo
 
   for (const field of ENFORCED_MODEL_SPEC_REQUEST_FIELDS) {
     if (parsedBody[field] !== undefined) {
-      requestFields[field] = parsedBody[field];
+      (requestFields as Record<string, unknown>)[field] = parsedBody[field];
     }
   }
 
