@@ -60,8 +60,6 @@ fileConfig:
       disabled: true
     De Saram AI:
       disabled: true
-    De Saram AI Drafter:
-      disabled: true
     # agents:
     #   fileLimit: 10
     #   fileSizeLimit: 50
@@ -189,25 +187,7 @@ endpoints:
       titleModel: "gpt-4o-mini"
       titleEndpoint: "openAI"
       summarize: false
-      modelDisplayLabel: "Legal Researcher"
-      iconURL: "/images/dsai-legal.jpeg"
-
-    # Second De Saram AI backend: the document drafter/formatter service
-    # (document-drafter repo), reached over the external document-drafter-network
-    # docker network. A custom endpoint has exactly one baseURL, so this is a
-    # separate endpoint entry, but it uses the same De Saram AI key and is
-    # shown under the De Saram AI group in the model menu (see modelSpecs).
-    - name: "De Saram AI Drafter"
-      apiKey: "${DLF_DE_SARAM_API_KEY}"
-      baseURL: "http://document-drafter:9124/v1"
-      models:
-        default: ["document-drafter-01-preview"]
-        fetch: false
-      titleConvo: true
-      titleModel: "gpt-4o-mini"
-      titleEndpoint: "openAI"
-      summarize: false
-      modelDisplayLabel: "Document Drafter"
+      modelDisplayLabel: "Research Assistant"
       iconURL: "/images/dsai-legal.jpeg"
 
 # ---------------------------------------------------------------------------
@@ -248,6 +228,7 @@ modelSpecs:
     # No firm promptPrefix: these already run under their own firm context.
     - name: "junior-de-saram-pi"
       label: "Junior De Saram"
+      description: "A capable AI agent that can research the firm's knowledge base, draft client facing outputs, and review documents against firm's precedents. More time, greater tokens."
       group: "De Saram AI"
       groupIcon: "/images/dsai-legal.jpeg"
       iconURL: "/images/dsai-legal.jpeg"
@@ -265,7 +246,8 @@ modelSpecs:
         fileTokenLimit: 100000
 
     - name: "junior-de-saram"
-      label: "Legal Researcher"
+      label: "Research Assistant"
+      description: "A fast research assistant over the firm's knowledge base."
       group: "De Saram AI"
       groupIcon: "/images/dsai-legal.jpeg"
       iconURL: "/images/dsai-legal.jpeg"
@@ -278,22 +260,6 @@ modelSpecs:
       preset:
         endpoint: "De Saram AI"
         model: "junior-de-saram-01"
-
-    - name: "de-saram-document-drafter"
-      label: "Document Drafter"
-      group: "De Saram AI"
-      groupIcon: "/images/dsai-legal.jpeg"
-      iconURL: "/images/dsai-legal.jpeg"
-      showIconInMenu: false
-      hideBadgeRow: true
-      webSearch: false
-      fileSearch: false
-      skills: false
-      artifacts: false
-      preset:
-        endpoint: "De Saram AI Drafter"
-        model: "document-drafter-01-preview"
-        maxContextTokens: 252000
 
     - name: "researcher-silva"
       label: "Researcher Silva"
