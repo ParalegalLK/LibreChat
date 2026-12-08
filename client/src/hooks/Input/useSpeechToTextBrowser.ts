@@ -137,11 +137,20 @@ const useSpeechToTextBrowser = (
     sttExternal,
   ]);
 
+  const cancelListening = useCallback(() => {
+    if (!isListening || !hasSpeechRecognitionController(SpeechRecognition)) {
+      return;
+    }
+    SpeechRecognition.stopListening();
+    resetTranscript();
+  }, [isListening, resetTranscript]);
+
   return {
     isListening,
     isLoading: false,
     startRecording: toggleListening,
     stopRecording: toggleListening,
+    cancelRecording: cancelListening,
   };
 };
 
