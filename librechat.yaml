@@ -73,7 +73,9 @@ speech:
   speechTab:
     conversationMode: false
     advancedMode: true
-    speechToText: true
+    speechToText:
+      autoTranscribeAudio: false
+      autoSendText: -1
     textToSpeech: true
   stt:
     openai:
