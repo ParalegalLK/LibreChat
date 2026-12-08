@@ -10,6 +10,7 @@ import {
   useTextarea,
   useAutoSave,
   useLocalize,
+  useAudioRecorder,
   useRequiresKey,
   useHandleKeyUp,
   useQueryParams,
@@ -23,6 +24,7 @@ import {
   useAssistantsMapContext,
 } from '~/Providers';
 import { cn, getModelSpec, hasIncompleteFiles, removeFocusRings } from '~/utils';
+import { RecordingWaveform, RecordingCancel } from './Recording';
 import PendingManualSkillsChips from './PendingManualSkillsChips';
 import useAskAnswerMode from '~/hooks/Input/useAskAnswerMode';
 import AskUserQuestionPopover from './AskUserQuestionPopover';
@@ -199,6 +201,8 @@ const ChatForm = memo(function ChatForm({
   });
 
   const { submitMessage, submitPrompt } = useSubmitMessage();
+  const recorder = useAudioRecorder({ methods, ask: submitMessage, isSubmitting });
+  const isRecording = SpeechToText && recorder.isListening;
 
   /** Queued/steered sends carry their FULL submission context: explicit
    *  (possibly empty) overrides stop `ask` from vacuuming quotes or skill
@@ -594,8 +598,9 @@ const ChatForm = memo(function ChatForm({
               />
               {endpoint && (
                 <div className={cn('flex', isRTL ? 'flex-row-reverse' : 'flex-row')}>
+                  {isRecording && <RecordingWaveform stream={recorder.audioStream} />}
                   <div
-                    className="relative flex-1"
+                    className={cn('relative flex-1', isRecording && 'hidden')}
                     style={
                       isCollapsed
                         ? {
@@ -643,7 +648,12 @@ const ChatForm = memo(function ChatForm({
                       )}
                     />
                   </div>
-                  <div className="flex flex-col items-start justify-start pr-2.5 pt-1.5">
+                  <div
+                    className={cn(
+                      'flex flex-col items-start justify-start pr-2.5 pt-1.5',
+                      isRecording && 'hidden',
+                    )}
+                  >
                     <CollapseChat
                       isCollapsed={isCollapsed}
                       isScrollable={isMoreThanThreeRows}
@@ -659,13 +669,17 @@ const ChatForm = memo(function ChatForm({
                 )}
               >
                 <div className={`${isRTL ? 'mr-2' : 'ml-2'}`}>
-                  <AttachFileChat
-                    conversation={conversation}
-                    disableInputs={disableInputs}
-                    files={files}
-                    setFiles={setFiles}
-                    setFilesLoading={setFilesLoading}
-                  />
+                  {isRecording ? (
+                    <RecordingCancel onCancel={recorder.cancelRecording} />
+                  ) : (
+                    <AttachFileChat
+                      conversation={conversation}
+                      disableInputs={disableInputs}
+                      files={files}
+                      setFiles={setFiles}
+                      setFilesLoading={setFilesLoading}
+                    />
+                  )}
                 </div>
                 <BadgeRow
                   showEphemeralBadges={
@@ -689,10 +703,11 @@ const ChatForm = memo(function ChatForm({
                 <TokenUsage index={index} conversation={conversation} isSubmitting={isSubmitting} />
                 {SpeechToText && (
                   <AudioRecorder
-                    methods={methods}
-                    ask={submitMessage}
                     disabled={disableInputs || isNotAppendable}
-                    isSubmitting={isSubmitting}
+                    isListening={recorder.isListening}
+                    isLoading={recorder.isLoading}
+                    onStart={recorder.startRecording}
+                    onStop={recorder.stopRecording}
                   />
                 )}
                 {steering.duringRunActive &&
