@@ -32,11 +32,13 @@ const publicSharedLinksEnabled =
 
 const sharePointFilePickerEnabled = isEnabled(process.env.ENABLE_SHAREPOINT_FILEPICKER);
 const openidReuseTokens = isEnabled(process.env.OPENID_REUSE_TOKENS);
-const configuredAppTitle = process.env.APP_TITLE?.trim() ?? '';
-const defaultAppTitle =
-  configuredAppTitle !== '' && configuredAppTitle !== 'LibreChat'
+/** APP_TITLE, or desaram.ai when it is unset or still the LibreChat default. */
+function resolveAppTitle() {
+  const configuredAppTitle = process.env.APP_TITLE?.trim() ?? '';
+  return configuredAppTitle !== '' && configuredAppTitle !== 'LibreChat'
     ? configuredAppTitle
     : 'desaram.ai';
+}
 
 /**
  * Resolve build metadata eagerly at module load so the first `/api/config`
@@ -74,7 +76,7 @@ function buildPreLoginPayload() {
 
   /** @type {Partial<TStartupConfig>} */
   const payload = {
-    appTitle: defaultAppTitle,
+    appTitle: resolveAppTitle(),
     discordLoginEnabled: !!process.env.DISCORD_CLIENT_ID && !!process.env.DISCORD_CLIENT_SECRET,
     facebookLoginEnabled: !!process.env.FACEBOOK_CLIENT_ID && !!process.env.FACEBOOK_CLIENT_SECRET,
     githubLoginEnabled: !!process.env.GITHUB_CLIENT_ID && !!process.env.GITHUB_CLIENT_SECRET,

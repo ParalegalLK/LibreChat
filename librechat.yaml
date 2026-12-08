@@ -39,6 +39,15 @@ fileConfig:
         - "text/.*"
         - "application/vnd.*"
         - "image/.*"
+    Junior De Saram Pi:
+      fileLimit: 10
+      fileSizeLimit: 50
+      totalSizeLimit: 512
+      supportedMimeTypes:
+        - "application/pdf"
+        - "text/.*"
+        - "application/vnd.*"
+        - "image/.*"
     anthropic:
       fileLimit: 10
       fileSizeLimit: 50
@@ -50,8 +59,6 @@ fileConfig:
     paralegal.lk:
       disabled: true
     De Saram AI:
-      disabled: true
-    De Saram AI Drafter:
       disabled: true
     # agents:
     #   fileLimit: 10
@@ -66,8 +73,12 @@ speech:
   speechTab:
     conversationMode: false
     advancedMode: true
-    speechToText: true
-    textToSpeech: true
+    speechToText:
+      engineSTT: "external"
+      autoTranscribeAudio: false
+      autoSendText: -1
+    textToSpeech:
+      engineTTS: "external"
   stt:
     openai:
       apiKey: "${STT_API_KEY}"
@@ -149,6 +160,27 @@ endpoints:
       modelDisplayLabel: "Researcher Silva"
       iconURL: "/images/paralegal-lk.svg"
 
+    - name: "Junior De Saram Pi"
+      resendFiles: false
+      piModelPicker: true
+      piDefaultModel: "google/gemini-3.8-flash"
+      piDefaultEffort: "medium"
+      piAllowedModels: "${JUNIOR_DE_SARAM_ALLOWED_MODELS}"
+      apiKey: "${JUNIOR_DE_SARAM_API_KEY}"
+      baseURL: "https://dev.desaram.com/agent/v1"
+      headers:
+        X-LibreChat-Conversation-Id: "{{LIBRECHAT_BODY_CONVERSATIONID}}"
+        X-LibreChat-User-Id: "{{LIBRECHAT_USER_ID}}"
+      models:
+        default: ["junior-de-saram-pi"]
+        fetch: false
+      titleConvo: true
+      titleModel: "gpt-4o-mini"
+      titleEndpoint: "openAI"
+      summarize: false
+      modelDisplayLabel: "Junior De Saram"
+      iconURL: "/images/dsai-legal.jpeg"
+
     - name: "De Saram AI"
       apiKey: "${DLF_DE_SARAM_API_KEY}"
       baseURL: "http://host.docker.internal:8123/v1"
@@ -159,25 +191,7 @@ endpoints:
       titleModel: "gpt-4o-mini"
       titleEndpoint: "openAI"
       summarize: false
-      modelDisplayLabel: "Junior De Saram"
-      iconURL: "/images/dsai-legal.jpeg"
-
-    # Second De Saram AI backend: the document drafter/formatter service
-    # (document-drafter repo), reached over the external document-drafter-network
-    # docker network. A custom endpoint has exactly one baseURL, so this is a
-    # separate endpoint entry, but it uses the same De Saram AI key and is
-    # shown under the De Saram AI group in the model menu (see modelSpecs).
-    - name: "De Saram AI Drafter"
-      apiKey: "${DLF_DE_SARAM_API_KEY}"
-      baseURL: "http://document-drafter:9124/v1"
-      models:
-        default: ["document-drafter-01-preview"]
-        fetch: false
-      titleConvo: true
-      titleModel: "gpt-4o-mini"
-      titleEndpoint: "openAI"
-      summarize: false
-      modelDisplayLabel: "Document Drafter"
+      modelDisplayLabel: "Research Assistant"
       iconURL: "/images/dsai-legal.jpeg"
 
 # ---------------------------------------------------------------------------
@@ -216,8 +230,28 @@ modelSpecs:
   list:
     # ------------------- In-house research agents ---------------------
     # No firm promptPrefix: these already run under their own firm context.
-    - name: "junior-de-saram"
+    - name: "junior-de-saram-pi"
       label: "Junior De Saram"
+      description: "A capable AI agent that can research the firm's knowledge base, draft client facing outputs, and review documents against firm's precedents. More time, greater tokens."
+      group: "De Saram AI"
+      groupIcon: "/images/dsai-legal.jpeg"
+      iconURL: "/images/dsai-legal.jpeg"
+      showIconInMenu: false
+      hideBadgeRow: true
+      webSearch: false
+      fileSearch: false
+      skills: false
+      artifacts: false
+      preset:
+        endpoint: "Junior De Saram Pi"
+        model: "junior-de-saram-pi"
+        maxContextTokens: 300000
+        resendFiles: false
+        fileTokenLimit: 100000
+
+    - name: "junior-de-saram"
+      label: "Research Assistant"
+      description: "A fast research assistant over the firm's knowledge base."
       group: "De Saram AI"
       groupIcon: "/images/dsai-legal.jpeg"
       iconURL: "/images/dsai-legal.jpeg"
@@ -230,22 +264,6 @@ modelSpecs:
       preset:
         endpoint: "De Saram AI"
         model: "junior-de-saram-01"
-
-    - name: "de-saram-document-drafter"
-      label: "Document Drafter"
-      group: "De Saram AI"
-      groupIcon: "/images/dsai-legal.jpeg"
-      iconURL: "/images/dsai-legal.jpeg"
-      showIconInMenu: false
-      hideBadgeRow: true
-      webSearch: false
-      fileSearch: false
-      skills: false
-      artifacts: false
-      preset:
-        endpoint: "De Saram AI Drafter"
-        model: "document-drafter-01-preview"
-        maxContextTokens: 252000
 
     - name: "researcher-silva"
       label: "Researcher Silva"
@@ -353,15 +371,15 @@ modelSpecs:
         promptPrefix: *firmPrompt
 
     # ----------------------------- Google -----------------------------
-    - name: "gemini-4-argon"
-      label: "Gemini 4 Argon"
+    - name: "gemini-4-neon"
+      label: "Gemini 4 Neon"
       group: "Google"
       groupIcon: "google"
       iconURL: "google"
       showIconInMenu: false
       preset:
         endpoint: "google"
-        model: "gemini-4-argon"
+        model: "gemini-4-neon"
         maxContextTokens: 1048576
         maxOutputTokens: 32768
         thinkingLevel: "high"

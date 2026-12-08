@@ -1,8 +1,13 @@
 services:
   api:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "dev.desaram.com:89.167.101.222"
     build:
       context: .
       target: node
+      args:
+        VITE_PRESIGNED_URL_API: ${VITE_PRESIGNED_URL_API:-}
     image: librechat:local  
     # image: ${API_IMAGE:-ghcr.io/paralegallk/librechat-desaram-ai-prod:latest}
     volumes:
@@ -12,7 +17,6 @@ services:
     networks:
       - default
       - junior-drafter-network
-      - document-drafter-network
     depends_on:
       - mongodb
       - meilisearch
@@ -63,6 +67,4 @@ volumes:
 
 networks:
   junior-drafter-network:
-    external: true
-  document-drafter-network:
     external: true

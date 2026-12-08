@@ -1,22 +1,8 @@
 import React from 'react';
 import { RecoilRoot } from 'recoil';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import AudioRecorder from '../AudioRecorder';
 import store from '~/store';
-
-let mockSpeechToTextEndpoint = 'browser';
-let mockBrowserIsListening = false;
-let mockExternalIsListening = false;
-let mockSetText: ((text: string) => void) | undefined;
-
-const mockStartSpeechRecordingBrowser = jest.fn();
-const mockStopSpeechRecordingBrowser = jest.fn();
-const mockStartSpeechRecordingExternal = jest.fn();
-const mockStopSpeechRecordingExternal = jest.fn();
-const mockSetValue = jest.fn();
-const mockReset = jest.fn();
-const mockGetValues = jest.fn(() => 'existing draft');
-const mockAsk = jest.fn(() => true);
 
 type MockButtonProps = React.ComponentProps<'button'> & {
   label?: string;
@@ -39,51 +25,13 @@ jest.mock('@librechat/client', () => ({
     </button>
   ),
   TooltipAnchor: ({ render }: { render: React.ReactElement }) => render,
-  ListeningIcon: () => <span />,
-  Spinner: () => <span />,
-  useToastContext: () => ({ showToast: jest.fn() }),
-}));
-
-jest.mock('~/hooks/Input/useSpeechToTextBrowser', () => ({
-  __esModule: true,
-  default: (setText: (text: string) => void) => {
-    mockSetText = setText;
-    return {
-      isListening: mockBrowserIsListening,
-      isLoading: false,
-      startRecording: mockStartSpeechRecordingBrowser,
-      stopRecording: mockStopSpeechRecordingBrowser,
-    };
-  },
-}));
-
-jest.mock('~/hooks/Input/useSpeechToTextExternal', () => ({
-  __esModule: true,
-  default: (setText: (text: string) => void) => {
-    mockSetText = setText;
-    return {
-      isListening: mockExternalIsListening,
-      isLoading: false,
-      externalStartRecording: mockStartSpeechRecordingExternal,
-      externalStopRecording: mockStopSpeechRecordingExternal,
-    };
-  },
-}));
-
-jest.mock('~/hooks/Input/useGetAudioSettings', () => ({
-  __esModule: true,
-  default: () => ({ speechToTextEndpoint: mockSpeechToTextEndpoint }),
+  ListeningIcon: () => <span data-testid="listening-icon" />,
+  StopRecordingIcon: () => <span data-testid="stop-recording-icon" />,
+  Spinner: () => <span data-testid="spinner" />,
 }));
 
 jest.mock('~/hooks', () => ({
   useLocalize: () => (key: string) => key,
-  useGetAudioSettings: () => ({ speechToTextEndpoint: mockSpeechToTextEndpoint }),
-  useSpeechToText: jest.requireActual('~/hooks/Input/useSpeechToText').default,
-}));
-
-jest.mock('~/common', () => ({
-  ...jest.requireActual('~/common'),
-  globalAudioId: 'global-audio',
 }));
 
 const dispatchSpeechShortcut = () => {
@@ -99,83 +47,117 @@ const dispatchSpeechShortcut = () => {
   return event;
 };
 
-const renderRecorder = ({ disabled = false, initialized = true } = {}) =>
+const renderRecorder = ({
+  initialized = true,
+  ...props
+}: Partial<React.ComponentProps<typeof AudioRecorder>> & { initialized?: boolean } = {}) => {
+  const onStart = jest.fn();
+  const onStop = jest.fn();
+
   render(
     <RecoilRoot initializeState={({ set }) => set(store.speechSettingsInitialized, initialized)}>
       <AudioRecorder
-        disabled={disabled}
-        ask={mockAsk as never}
-        methods={
-          {
-            setValue: mockSetValue,
-            reset: mockReset,
-            getValues: mockGetValues,
-          } as never
-        }
-        isSubmitting={false}
+        disabled={false}
+        isListening={false}
+        isLoading={false}
+        onStart={onStart}
+        onStop={onStop}
+        {...props}
       />
     </RecoilRoot>,
   );
 
-describe('AudioRecorder speech shortcut', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockSpeechToTextEndpoint = 'browser';
-    mockBrowserIsListening = false;
-    mockExternalIsListening = false;
-    mockSetText = undefined;
+  return { onStart, onStop };
+};
+
+describe('AudioRecorder', () => {
+  it('starts recording from the idle state', () => {
+    const { onStart, onStop } = renderRecorder();
+
+    fireEvent.click(screen.getByRole('button', { name: 'com_ui_use_micrphone' }));
+
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(onStop).not.toHaveBeenCalled();
+    expect(screen.getByTestId('listening-icon')).toBeInTheDocument();
   });
 
-  it('preserves the existing draft when browser recording starts from the shortcut', () => {
-    renderRecorder();
+  it('shows a stop square and stops recording while listening', () => {
+    const { onStart, onStop } = renderRecorder({ isListening: true });
+
+    const button = screen.getByRole('button', { name: 'com_ui_stop_recording' });
+    fireEvent.click(button);
+
+    expect(onStop).toHaveBeenCalledTimes(1);
+    expect(onStart).not.toHaveBeenCalled();
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('stop-recording-icon')).toBeInTheDocument();
+  });
+
+  it('shows loading and blocks starting while idle', () => {
+    const { onStart } = renderRecorder({ isLoading: true });
+
+    const button = screen.getByRole('button', { name: 'com_ui_use_micrphone' });
+
+    expect(button).toBeDisabled();
+    expect(screen.getByTestId('spinner')).toBeInTheDocument();
+    fireEvent.click(button);
+    expect(onStart).not.toHaveBeenCalled();
+  });
+
+  it('does not disable the stop button while listening', () => {
+    const { onStop } = renderRecorder({ disabled: true, isListening: true });
+
+    const button = screen.getByRole('button', { name: 'com_ui_stop_recording' });
+    fireEvent.click(button);
+
+    expect(button).not.toBeDisabled();
+    expect(onStop).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('AudioRecorder speech shortcut', () => {
+  it('starts recording from the shortcut', () => {
+    const { onStart, onStop } = renderRecorder();
 
     const event = dispatchSpeechShortcut();
-    act(() => mockSetText?.('transcript'));
 
-    expect(mockStartSpeechRecordingBrowser).toHaveBeenCalledTimes(1);
-    expect(mockSetValue).toHaveBeenCalledWith('text', 'existing draft transcript', {
-      shouldValidate: true,
-    });
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(onStop).not.toHaveBeenCalled();
     expect(event.defaultPrevented).toBe(true);
   });
 
-  it('does not invoke either recorder while the control is disabled', () => {
-    renderRecorder({ disabled: true });
+  it('does not start or stop while the control is disabled', () => {
+    const { onStart, onStop } = renderRecorder({ disabled: true });
 
     dispatchSpeechShortcut();
 
-    expect(mockStartSpeechRecordingBrowser).not.toHaveBeenCalled();
-    expect(mockStopSpeechRecordingBrowser).not.toHaveBeenCalled();
+    expect(onStart).not.toHaveBeenCalled();
+    expect(onStop).not.toHaveBeenCalled();
   });
 
-  it('does not start browser recording before speech settings initialization completes', () => {
-    renderRecorder({ initialized: false });
+  it('does not start before speech settings initialization completes', () => {
+    const { onStart } = renderRecorder({ initialized: false });
 
     dispatchSpeechShortcut();
 
-    expect(mockStartSpeechRecordingBrowser).not.toHaveBeenCalled();
-    expect(mockStartSpeechRecordingExternal).not.toHaveBeenCalled();
+    expect(onStart).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'com_ui_use_micrphone' })).toBeDisabled();
   });
 
-  it('stops the selected engine from the shortcut', () => {
-    mockSpeechToTextEndpoint = 'external';
-    mockExternalIsListening = true;
-    renderRecorder();
+  it('stops recording from the shortcut', () => {
+    const { onStart, onStop } = renderRecorder({ isListening: true });
 
     dispatchSpeechShortcut();
 
-    expect(mockStopSpeechRecordingExternal).toHaveBeenCalledTimes(1);
-    expect(mockStopSpeechRecordingBrowser).not.toHaveBeenCalled();
+    expect(onStop).toHaveBeenCalledTimes(1);
+    expect(onStart).not.toHaveBeenCalled();
   });
 
-  it('does not stop a recorder while the control is disabled', () => {
-    mockSpeechToTextEndpoint = 'external';
-    mockExternalIsListening = true;
-    renderRecorder({ disabled: true });
+  it('does not stop from the shortcut while the control is disabled', () => {
+    const { onStop } = renderRecorder({ disabled: true, isListening: true });
 
     dispatchSpeechShortcut();
 
-    expect(mockStopSpeechRecordingExternal).not.toHaveBeenCalled();
+    expect(onStop).not.toHaveBeenCalled();
   });
 });
