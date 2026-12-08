@@ -401,15 +401,15 @@ modelSpecs:
         promptPrefix: *firmPrompt
 
     # ----------------------------- Google -----------------------------
-    - name: "gemini-4-argon"
-      label: "Gemini 4 Argon"
+    - name: "gemini-4-neon"
+      label: "Gemini 4 Neon"
       group: "Google"
       groupIcon: "google"
       iconURL: "google"
       showIconInMenu: false
       preset:
         endpoint: "google"
-        model: "gemini-4-argon"
+        model: "gemini-4-neon"
         maxContextTokens: 1048576
         maxOutputTokens: 32768
         thinkingLevel: "high"
