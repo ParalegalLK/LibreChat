@@ -74,9 +74,11 @@ speech:
     conversationMode: false
     advancedMode: true
     speechToText:
+      engineSTT: "external"
       autoTranscribeAudio: false
       autoSendText: -1
-    textToSpeech: true
+    textToSpeech:
+      engineTTS: "external"
   stt:
     openai:
       apiKey: "${STT_API_KEY}"
