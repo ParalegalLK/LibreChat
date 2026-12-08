@@ -11,7 +11,7 @@ import type { EToolResources } from 'librechat-data-provider';
 import useAgentToolPermissions from '~/hooks/Agents/useAgentToolPermissions';
 import useAgentCapabilities from '~/hooks/Agents/useAgentCapabilities';
 import useGetAgentsConfig from '~/hooks/Agents/useGetAgentsConfig';
-import { useGetFileConfig } from '~/data-provider';
+import { useGetFileConfig, useGetEndpointsQuery } from '~/data-provider';
 import { ephemeralAgentByConvoId } from '~/store';
 import { getViableUploadOptions } from '~/utils';
 import { useDragDropContext } from '~/Providers';
@@ -30,6 +30,9 @@ export default function useUploadOptions() {
     ephemeralAgentByConvoId(conversationId ?? Constants.NEW_CONVO),
   );
   const { provider, tools } = useAgentToolPermissions(agentId, ephemeralAgent);
+  const { data: endpointsConfig } = useGetEndpointsQuery();
+  /** Pi agents (piModelPicker) read every attachment themselves: only provider uploads are viable. */
+  const providerUploadsOnly = endpointsConfig?.[endpoint ?? '']?.piModelPicker === true;
   const {
     data: fileConfig = null,
     isError: isFileConfigError,
@@ -60,9 +63,9 @@ export default function useUploadOptions() {
         endpoint,
         endpointType,
         useResponsesApi,
-        fileSearchEnabled: capabilities.fileSearchEnabled,
-        codeEnabled: capabilities.codeEnabled,
-        contextEnabled: capabilities.contextEnabled,
+        fileSearchEnabled: !providerUploadsOnly && capabilities.fileSearchEnabled,
+        codeEnabled: !providerUploadsOnly && capabilities.codeEnabled,
+        contextEnabled: !providerUploadsOnly && capabilities.contextEnabled,
         fileSearchAllowedByAgent,
         codeAllowedByAgent,
         fileConfig,
@@ -80,6 +83,7 @@ export default function useUploadOptions() {
       codeAllowedByAgent,
       fileConfig,
       endpointSupportedMimeTypes,
+      providerUploadsOnly,
     ],
   );
 
