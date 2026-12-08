@@ -24,10 +24,11 @@ import {
   useAssistantsMapContext,
 } from '~/Providers';
 import { cn, getModelSpec, hasIncompleteFiles, removeFocusRings } from '~/utils';
-import { RecordingWaveform, RecordingCancel } from './Recording';
 import PendingManualSkillsChips from './PendingManualSkillsChips';
+import { RecordingWaveform, RecordingCancel } from './Recording';
 import useAskAnswerMode from '~/hooks/Input/useAskAnswerMode';
 import AskUserQuestionPopover from './AskUserQuestionPopover';
+import PiModelPicker from '../Menus/Endpoints/PiModelPicker';
 import InterruptSteerButton from './InterruptSteerButton';
 import DuringRunSendButton from './DuringRunSendButton';
 import ProjectLandingChip from '../ProjectLandingChip';
@@ -47,7 +48,6 @@ import CollapseChat from './CollapseChat';
 import QuoteButton from './QuoteButton';
 import StreamAudio from './StreamAudio';
 import TokenUsage from './TokenUsage';
-import PiModelPicker from '../Menus/Endpoints/PiModelPicker';
 import StopButton from './StopButton';
 import SendButton from './SendButton';
 import EditBadges from './EditBadges';
