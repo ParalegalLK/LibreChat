@@ -1,14 +1,14 @@
-import * as Ariakit from '@ariakit/react';
 import { useEffect, useMemo, useState } from 'react';
 import { useAtom } from 'jotai';
 import { useRecoilValue } from 'recoil';
-import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Check, ChevronRight, Gauge } from 'lucide-react';
+import * as Ariakit from '@ariakit/react';
 import { Slider } from '@librechat/client';
+import { useQuery } from '@tanstack/react-query';
 import { Constants, dataService } from 'librechat-data-provider';
+import { ArrowLeft, Check, ChevronRight, Gauge } from 'lucide-react';
+import { piModelDraftAtom, piEffortDraftAtom } from '~/store/piModelPicker';
 import { useGetEndpointsQuery } from '~/data-provider';
 import { useLocalize } from '~/hooks';
-import { piModelDraftAtom, piEffortDraftAtom } from '~/store/piModelPicker';
 import store from '~/store';
 
 type PiModelInfo = Awaited<ReturnType<typeof dataService.getPiModels>>['models'][number];
