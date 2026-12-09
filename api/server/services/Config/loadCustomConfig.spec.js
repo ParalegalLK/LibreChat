@@ -503,4 +503,59 @@ describe('loadCustomConfig', () => {
       ]);
     });
   });
+
+  describe('PI_UPLOAD_FILE_TYPES', () => {
+    const piConfig = () => ({
+      version: '1.0',
+      cache: false,
+      endpoints: {
+        custom: [
+          { name: 'Junior Silva', apiKey: 'user_provided', baseURL: 'http://pi', piModelPicker: true },
+          { name: 'Researcher', apiKey: 'user_provided', baseURL: 'http://rag' },
+        ],
+      },
+    });
+
+    beforeEach(() => {
+      jest.resetAllMocks();
+      process.env.CONFIG_PATH = 'validConfig.yaml';
+    });
+
+    afterEach(() => {
+      delete process.env.PI_UPLOAD_FILE_TYPES;
+    });
+
+    it('limits endpoints with the Pi model picker to the listed file types', async () => {
+      process.env.PI_UPLOAD_FILE_TYPES = 'pdf, .DOCX';
+      loadYaml.mockReturnValue(piConfig());
+
+      const result = await loadCustomConfig();
+
+      expect(result.fileConfig.endpoints['Junior Silva'].supportedMimeTypes).toEqual([
+        '^application/pdf$',
+        '^application/vnd\\.openxmlformats-officedocument\\.wordprocessingml\\.document$',
+      ]);
+      expect(result.fileConfig.endpoints.Researcher).toBeUndefined();
+    });
+
+    it('ignores an unknown file type with a warning', async () => {
+      process.env.PI_UPLOAD_FILE_TYPES = 'pdf,zip';
+      loadYaml.mockReturnValue(piConfig());
+
+      const result = await loadCustomConfig();
+
+      expect(result.fileConfig.endpoints['Junior Silva'].supportedMimeTypes).toEqual([
+        '^application/pdf$',
+      ]);
+      expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('"zip"'));
+    });
+
+    it('leaves the file config alone when the setting is not set', async () => {
+      loadYaml.mockReturnValue(piConfig());
+
+      const result = await loadCustomConfig();
+
+      expect(result.fileConfig).toBeUndefined();
+    });
+  });
 });
